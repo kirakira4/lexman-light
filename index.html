@@ -86,6 +86,7 @@ details p{margin:6px 0}
     <p>Включите лампу, закройте приложение Enki<br>и нажмите кнопку ниже.</p>
   </div>
   <button class="add" id="add">+ Подключить лампу</button>
+  <button class="pill" id="addAll" style="background:none">Не нашлась? Показать все устройства</button>
   <details>
     <summary>Если не работает</summary>
     <p>• Открывайте эту страницу в браузере <b>Bluefy</b> (Safari Bluetooth не поддерживает).</p>
@@ -256,20 +257,22 @@ function card(b){
 }
 function sync(){$('empty').hidden=bulbs.length>0;$('all').hidden=bulbs.length<1}
 
-$('add').onclick=async()=>{
+const connectBulb=async(all)=>{
   err('');
   if(!navigator.bluetooth){err('Этот браузер не умеет Bluetooth. На iPhone откройте страницу в приложении Bluefy (App Store), на компьютере — в Chrome или Edge.');return}
   const opt=[store.get('svc',''),...SVC_GUESS].filter(Boolean);
   try{
-    const dev=await navigator.bluetooth.requestDevice($('showAll').checked?{acceptAllDevices:true,optionalServices:opt}:{filters:[{namePrefix:'CCT'},{namePrefix:'Lexman'},{namePrefix:'LEXMAN'}],optionalServices:opt});
+    const dev=await navigator.bluetooth.requestDevice(all||$('showAll').checked?{acceptAllDevices:true,optionalServices:opt}:{filters:[{namePrefix:'CCT'},{namePrefix:'Lexman'},{namePrefix:'LEXMAN'}],optionalServices:opt});
     if(bulbs.some(x=>x.id===dev.id)){err('Эта лампа уже подключена');return}
     const b=new Bulb(dev);
     $('add').textContent='Подключаюсь…';
     await b.connect();
     bulbs.push(b);$('list').appendChild(card(b));b.render();sync();
-  }catch(e){if(e.name!=='NotFoundError')err(e.message)}
+  }catch(e){if(e.name!=='NotFoundError')err(e.message);else if(!all)err('Лампа не нашлась. Нажмите «Показать все устройства» — там будет полный список.')}
   finally{$('add').textContent='+ Подключить лампу'}
 };
+$('add').onclick=()=>connectBulb(false);
+$('addAll').onclick=()=>connectBulb(true);
 $('allOn').onclick=()=>bulbs.forEach(b=>b.setOn(true));
 $('allOff').onclick=()=>bulbs.forEach(b=>b.setOn(false));
 $('list').style.cssText='display:grid;gap:14px';
