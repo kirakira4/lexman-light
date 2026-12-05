@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#16120d">
+<title>Мой свет</title>
+<style>
+/* VOICE: тихий домашний пульт, без аккаунтов. IDEA: настенный выключатель-диммер.
+   PICTURE: светящаяся лампа, цвет и яркость = реальное состояние. COLOUR: тёплая ночь, янтарный свет.
+   TYPE: Manrope. LAYOUT: одна колонка, карточка на каждую лампу. */
+:root{--bg:#16120d;--card:#221c15;--line:#3a3026;--ink:#f6efe6;--mute:#a8998a;--amber:#ffb54a;--warm:#ff9d3c;--cool:#dfeaff}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Manrope,-apple-system,system-ui,sans-serif;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);min-height:100vh}
+button{font:inherit;color:inherit;border:0;cursor:pointer}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;800&display=swap">
+</head>
+<body>
+<style>
+.top{max-width:560px;margin:0 auto;padding:22px 18px 6px;display:flex;align-items:center;gap:12px}
+.top h1{font-size:30px;line-height:1.05;margin:0;flex:1;font-weight:800}
+.all{display:flex;gap:8px}
+.pill{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:0 16px;height:44px;font-weight:600}
+.pill:active{transform:scale(.97)}
+.pill:focus-visible,.sw:focus-visible,input:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+</style>
+<header class="top">
+  <h1>Мой свет</h1>
+  <div class="all" id="all" hidden>
+    <button class="pill" id="allOn">Все вкл</button>
+    <button class="pill" id="allOff">Выкл</button>
+  </div>
+</header>
+
+<style>
+main{max-width:560px;margin:0 auto;padding:8px 14px 40px;display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:18px;display:grid;gap:16px}
+.head{display:flex;align-items:center;gap:14px}
+.bulb{width:64px;height:64px;flex:none}
+.bulb .glow{transition:opacity .3s,fill .3s}
+.name{flex:1}
+.name b{display:block;font-size:19px}
+.name span{color:var(--mute);font-size:14px}
+.sw{width:64px;height:38px;border-radius:20px;background:#3d342a;position:relative;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:4px;left:4px;width:30px;height:30px;border-radius:50%;background:#fff;transition:transform .2s}
+.sw[aria-pressed=true]{background:var(--amber)}
+.sw[aria-pressed=true]::after{transform:translateX(26px)}
+.row label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute);margin-bottom:6px}
+.row label output{color:var(--ink);font-weight:600;white-space:nowrap}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;border-radius:22px;background:#3d342a;margin:0}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0008}
+input.br{background:linear-gradient(90deg,#3d342a,var(--amber))}
+input.ct{background:linear-gradient(90deg,var(--warm),#fff4e0,var(--cool))}
+.pc{display:grid;gap:14px}.pc[hidden],.pw[hidden]{display:none}
+input.hu{background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+input.sa{background:linear-gradient(90deg,#fff,var(--sat,red))}
+.tabs{display:flex;background:#3d342a;border-radius:22px;padding:3px}
+.tabs button{flex:1;height:38px;border-radius:19px;background:none;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:#1d150c}
+.sws{display:flex;gap:10px;flex-wrap:wrap}
+.sws button{width:44px;height:44px;border-radius:50%;border:2px solid #0004}
+.log{font:12px/1.4 monospace;white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;max-height:220px;overflow:auto;color:var(--ink)}
+.presets{display:flex;gap:8px;flex-wrap:wrap}
+.presets .pill{height:38px;font-size:14px;padding:0 13px}
+.foot{display:flex;justify-content:space-between;align-items:center;font-size:13px;color:var(--mute)}
+.foot button{background:none;color:var(--mute);text-decoration:underline;height:44px}
+.card.off .row,.card.off .presets{opacity:.45}
+.card.lost{border-color:#7a3b2b}
+.add{height:58px;border-radius:20px;background:var(--amber);color:#2a1a05;font-weight:800;font-size:17px}
+.empty{text-align:center;color:var(--mute);padding:26px 10px 4px}
+.empty svg{width:120px;height:120px}
+.msg{background:#3a1f17;border:1px solid #7a3b2b;border-radius:16px;padding:12px 14px;font-size:14px}
+details{color:var(--mute);font-size:14px}
+details summary{cursor:pointer;min-height:44px;display:flex;align-items:center}
+details input{width:100%;font:16px monospace;padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+details p{margin:6px 0}
+</style>
+<main>
+  <div id="msg" class="msg" hidden></div>
+  <div id="list"></div>
+  <div class="empty" id="empty">
+    <svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="52" r="46" fill="#ffb54a" opacity=".12"/><path d="M60 18a30 30 0 0 0-17 54c4 3 6 7 6 11v5h22v-5c0-4 2-8 6-11a30 30 0 0 0-17-54z" fill="#ffd28a"/><rect x="48" y="92" width="24" height="7" rx="3" fill="#a8998a"/><rect x="51" y="101" width="18" height="6" rx="3" fill="#a8998a"/></svg>
+    <p>Включите лампу, закройте приложение Enki<br>и нажмите кнопку ниже.</p>
+  </div>
+  <button class="add" id="add">+ Подключить лампу</button>
+  <details>
+    <summary>Если не работает</summary>
+    <p>• Открывайте эту страницу в браузере <b>Bluefy</b> (Safari Bluetooth не поддерживает).</p>
+    <p>• Лампа держит только одно подключение: полностью закройте Enki.</p>
+    <p>• Не видно в списке? Включите «Показать все устройства» и ищите «CCT smart bulb».</p>
+    <p><label><input type="checkbox" id="showAll" style="width:auto"> Показать все устройства</label></p>
+    <p>Свой UUID сервиса (если лампа не отвечает):</p>
+    <input id="svc" placeholder="0000a100-1115-1000-0001-617573746f6d" autocomplete="off">
+    <p>Формат цвета (если цвет не меняется — попробуйте другой):</p>
+    <select id="cfmt" style="width:100%;height:44px;font-size:16px;border-radius:12px;background:var(--bg);color:var(--ink);border:1px solid var(--line)">
+      <option value="auto">Авто (по ответу лампы)</option>
+      <option value="13:hs">0x13 · тон + насыщенность</option>
+      <option value="13:xy">0x13 · XY</option>
+      <option value="14:hs">0x14 · тон + насыщенность</option>
+      <option value="14:xy">0x14 · XY</option>
+      <option value="13:rgb">0x13 · RGB</option>
+      <option value="14:rgb">0x14 · RGB</option>
+    </select>
+    <p>Журнал (скопируйте и пришлите мне, если цвет не заработал):</p>
+    <div class="log" id="log"></div>
+    <p><button class="pill" id="copyLog">Скопировать журнал</button> <button class="pill" id="probe">Опросить лампу ещё раз</button></p>
+  </details>
+</main>
+
+<script>
+{
+const BASE='-1115-1000-0001-617573746f6d';
+const WRITE='0000a101'+BASE, READ='0000a102'+BASE;
+const SVC_GUESS=['a100','a000','a001','a200','a110','1100','ff00'].map(s=>'0000'+s+BASE);
+const MIRED_COOL=153, MIRED_WARM=454, K_COOL=6500, K_WARM=2700;
+const $=id=>document.getElementById(id);
+const bulbs=[];
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const names=store.get('names',{});
+$('svc').value=store.get('svc','');
+$('svc').onchange=e=>store.set('svc',e.target.value.trim());
+$('showAll').checked=store.get('showAll',false);
+$('showAll').onchange=e=>store.set('showAll',e.target.checked);
+
+$('cfmt').value=store.get('cfmt','auto');
+$('cfmt').onchange=e=>store.set('cfmt',e.target.value);
+const logLines=[];
+const hx=b=>Array.from(b,x=>x.toString(16).padStart(2,'0')).join(':');
+function log(t){logLines.push(new Date().toLocaleTimeString()+' '+t);if(logLines.length>200)logLines.shift();const l=$('log');l.textContent=logLines.join('\n');l.scrollTop=1e9}
+$('copyLog').onclick=async()=>{try{await navigator.clipboard.writeText(logLines.join('\n'));$('copyLog').textContent='Скопировано'}catch(e){$('copyLog').textContent='Выделите текст вручную'}};
+$('probe').onclick=()=>bulbs.forEach(b=>b.probe());
+// цвет: тон 0-360, насыщенность 0-100 -> rgb / xy
+function hsv(h,s){s/=100;const f=n=>{const k=(n+h/60)%6;return 1-s*Math.max(0,Math.min(k,4-k,1))};return[f(5),f(3),f(1)].map(v=>Math.round(v*255))}
+function xy([r,g,b]){const L=c=>(c/=255)>0.04045?((c+0.055)/1.055)**2.4:c/12.92;r=L(r);g=L(g);b=L(b);
+  const X=r*0.4124+g*0.3576+b*0.1805,Y=r*0.2126+g*0.7152+b*0.0722,Z=r*0.0193+g*0.1192+b*0.9505,S=X+Y+Z||1;
+  return[Math.round(X/S*65279),Math.round(Y/S*65279)]}
+const hex=a=>new Uint8Array(a);
+const cmd={
+  power:v=>hex([0,0,0x10,1,3,v?1:0,0,0]),
+  bright:pct=>hex([0,0,0x11,1,3,Math.round(pct/100*254),0,0]),
+  temp:k=>{k=Math.min(K_COOL,Math.max(K_WARM,k));let m=Math.round((k-K_COOL)*(MIRED_WARM-MIRED_COOL)/(K_WARM-K_COOL)+MIRED_COOL);return hex([0,0,0x12,1,4,(m>>8)&255,m&255,0,0])},
+  q:t=>hex([0,0,t,2]),
+  color:(fmt,h,s)=>{const[id,kind]=fmt.split(':');const c=parseInt(id,16);
+    if(kind==='xy'){const[x,y]=xy(hsv(h,s));return hex([0,0,c,1,6,x>>8,x&255,y>>8,y&255,0,0])}
+    if(kind==='rgb'){const[r,g,b]=hsv(h,s);return hex([0,0,c,1,5,r,g,b,0,0])}
+    return hex([0,0,c,1,4,Math.round(h/360*254),Math.round(s/100*254),0,0])}
+};
+const mToK=m=>Math.round(K_COOL+(m-MIRED_COOL)*(K_WARM-K_COOL)/(MIRED_WARM-MIRED_COOL));
+
+function err(t){const m=$('msg');m.textContent=t;m.hidden=!t}
+
+class Bulb{
+  constructor(dev){this.dev=dev;this.id=dev.id;this.on=false;this.br=80;this.k=3500;this.h=30;this.s=100;this.mode='white';this.auto=null;this.lost=false;this.q=Promise.resolve();this.pending={};
+    dev.addEventListener('gattserverdisconnected',()=>{this.lost=true;this.render()});}
+  async connect(){
+    const srv=await this.dev.gatt.connect();
+    const extra=store.get('svc','');
+    let ch=null,rd=null;
+    for(const u of [extra,...SVC_GUESS].filter(Boolean)){
+      try{const s=await srv.getPrimaryService(u);ch=await s.getCharacteristic(WRITE);try{rd=await s.getCharacteristic(READ)}catch(e){}break}catch(e){}
+    }
+    if(!ch){try{for(const s of await srv.getPrimaryServices()){try{ch=await s.getCharacteristic(WRITE);try{rd=await s.getCharacteristic(READ)}catch(e){}break}catch(e){}}}catch(e){}}
+    if(!ch)throw new Error('Не нашёл управляющую характеристику лампы. Попробуйте указать UUID сервиса в «Если не работает».');
+    this.ch=ch;this.lost=false;
+    if(rd){try{await rd.startNotifications();rd.addEventListener('characteristicvaluechanged',e=>this.onNote(new Uint8Array(e.target.value.buffer)))}catch(e){}}
+    log(`${this.label}: подключена, сервис ${ch.service.uuid}${rd?'':' (без уведомлений)'}`);
+    this.probe();
+  }
+  probe(){for(let t=0x10;t<=0x18;t++)this.send('q'+t,cmd.q(t))}
+  get fmt(){const f=store.get('cfmt','auto');return f==='auto'?(this.auto||'13:hs'):f}
+  onNote(b){
+    log(`${this.label} ← ${hx(b)}`);
+    if(b[3]!==3)return;
+    if(b[2]>=0x13&&b[2]<=0x18&&b[4]>=4&&!this.auto){
+      const n=b[4]/2;const kind=n===4?'xy':n===3?'rgb':'hs';
+      this.auto=b[2].toString(16)+':'+kind;log(`${this.label}: похоже, цвет = ${this.auto}`);
+    }
+    if(b[2]===0x10)this.on=b[5]===1;
+    else if(b[2]===0x11)this.br=Math.max(1,Math.round(b[5]/254*100));
+    else if(b[2]===0x12)this.k=mToK((b[5]<<8)|b[6]);
+    this.render();
+  }
+  // очередь: одна GATT-операция за раз, для слайдеров берём только последнее значение
+  send(key,bytes){
+    const fresh=!(key in this.pending);this.pending[key]=bytes;
+    if(!fresh)return;
+    this.q=this.q.then(async()=>{const b=this.pending[key];delete this.pending[key];
+      if(!this.ch||!this.dev.gatt.connected){this.lost=true;this.render();return}
+      if(key[0]!=='q')log(`${this.label} → ${hx(b)}`);
+      try{await (this.ch.writeValueWithResponse?this.ch.writeValueWithResponse(b):this.ch.writeValue(b))}
+      catch(e){try{await this.ch.writeValueWithoutResponse(b)}catch(e2){err('Ошибка отправки: '+e.message)}}
+    });
+  }
+  setOn(v){this.on=v;this.send('p',cmd.power(v));this.render()}
+  setBr(v){this.br=v;if(!this.on){this.on=true;this.send('p',cmd.power(true))}this.send('b',cmd.bright(v));this.render(true)}
+  setK(v){this.k=v;this.mode='white';this.send('t',cmd.temp(v));this.render(true)}
+  setColor(h,s){this.h=h;this.s=s;this.mode='color';if(!this.on){this.on=true;this.send('p',cmd.power(true))}this.send('c',cmd.color(this.fmt,h,s));this.render(true)}
+  setMode(m){this.mode=m;m==='color'?this.setColor(this.h,this.s):this.setK(this.k);this.render()}
+  get label(){return names[this.id]||this.dev.name||'Лампа'}
+  render(soft){
+    const el=document.querySelector(`[data-id="${CSS.escape(this.id)}"]`);if(!el)return;
+    el.classList.toggle('off',!this.on);el.classList.toggle('lost',this.lost);
+    el.querySelector('.sw').setAttribute('aria-pressed',this.on);
+    const isC=this.mode==='color';
+    el.querySelector('.st').textContent=this.lost?'Нет связи':(this.on?`Вкл · ${this.br}% · ${isC?'цвет':this.k+' K'}`:'Выключена');
+    const t=(this.k-K_WARM)/(K_COOL-K_WARM);
+    const col=isC?`rgb(${hsv(this.h,this.s)})`:`rgb(255,${Math.round(170+t*80)},${Math.round(80+t*175)})`;
+    el.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===this.mode));
+    el.querySelector('.pw').hidden=isC;el.querySelector('.pc').hidden=!isC;
+    el.querySelector('.sa').style.setProperty('--sat',`rgb(${hsv(this.h,100)})`);
+    if(!soft){el.querySelector('.hu').value=this.h;el.querySelector('.sa').value=this.s}
+    el.querySelectorAll('.glow').forEach(g=>{g.style.fill=col;g.style.opacity=this.on?(.25+this.br/100*.75):.08});
+    el.querySelector('.lens').style.fill=this.on?col:'#5a4d40';
+    el.querySelector('.rc').hidden=!this.lost;
+    if(!soft){el.querySelector('.br').value=this.br;el.querySelector('.ct').value=this.k}
+    el.querySelector('.bo').textContent=this.br+' %';el.querySelector('.co').textContent=this.k+' K';
+  }
+}
+
+function card(b){
+  const d=document.createElement('section');d.className='card';d.dataset.id=b.id;
+  d.innerHTML=`<div class="head">
+    <svg class="bulb" viewBox="0 0 64 64" aria-hidden="true"><circle class="glow" cx="32" cy="27" r="30"/><path class="lens" d="M32 6a19 19 0 0 0-11 34c2 2 4 4 4 7v3h14v-3c0-3 2-5 4-7A19 19 0 0 0 32 6z"/><rect x="25" y="52" width="14" height="4" rx="2" fill="#a8998a"/><rect x="27" y="58" width="10" height="4" rx="2" fill="#a8998a"/></svg>
+    <div class="name"><b></b><span class="st"></span></div>
+    <button class="sw" aria-label="Вкл/выкл" aria-pressed="false"></button></div>
+    <div class="row"><label>Яркость <output class="bo"></output></label><input class="br" type="range" min="1" max="100" step="1" aria-label="Яркость"></div>
+    <div class="tabs" role="tablist"><button data-m="white" role="tab">Белый</button><button data-m="color" role="tab">Цвет</button></div>
+    <div class="pw"><div class="row"><label>Тепло ↔ холодно <output class="co"></output></label><input class="ct" type="range" min="${K_WARM}" max="${K_COOL}" step="50" aria-label="Температура"></div></div>
+    <div class="pc" hidden>
+      <div class="row"><label>Цвет</label><input class="hu" type="range" min="0" max="359" step="1" aria-label="Тон"></div>
+      <div class="row"><label>Насыщенность</label><input class="sa" type="range" min="0" max="100" step="1" aria-label="Насыщенность"></div>
+      <div class="sws">${[[0,100],[25,100],[50,100],[120,100],[180,100],[225,100],[280,100],[320,70]].map(([h,s])=>`<button data-c="${h},${s}" aria-label="Цвет" style="background:hsl(${h} ${s}% ${100-s/2}%)"></button>`).join('')}</div>
+    </div>
+    <div class="presets">
+      <button class="pill" data-p="10,2700">Ночник</button><button class="pill" data-p="60,2700">Уютно</button>
+      <button class="pill" data-p="100,4000">Ярко</button><button class="pill" data-p="100,6500">Работа</button></div>
+    <div class="foot"><button class="ren">Переименовать</button><button class="rc" hidden>Переподключить</button><button class="del">Убрать</button></div>`;
+  d.querySelector('b').textContent=b.label;
+  d.querySelector('.sw').onclick=()=>b.setOn(!b.on);
+  d.querySelector('.br').oninput=e=>b.setBr(+e.target.value);
+  d.querySelector('.ct').oninput=e=>b.setK(+e.target.value);
+  d.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>b.setMode(x.dataset.m));
+  d.querySelector('.hu').oninput=e=>b.setColor(+e.target.value,b.s);
+  d.querySelector('.sa').oninput=e=>b.setColor(b.h,+e.target.value);
+  d.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const[h,s]=x.dataset.c.split(',').map(Number);b.setColor(h,s);b.render()});
+  d.querySelectorAll('[data-p]').forEach(p=>p.onclick=()=>{const[br,k]=p.dataset.p.split(',').map(Number);b.setOn(true);b.setBr(br);b.setK(k);b.render()});
+  const ren=d.querySelector('.ren');
+  ren.onclick=()=>{const nb=d.querySelector('b');const i=document.createElement('input');i.value=b.label;i.style.cssText='font:inherit;font-size:17px;width:100%;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)';nb.replaceWith(i);i.focus();
+    const done=()=>{names[b.id]=i.value.trim()||b.dev.name;store.set('names',names);const nn=document.createElement('b');nn.textContent=b.label;i.replaceWith(nn)};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}};
+  d.querySelector('.rc').onclick=async()=>{try{err('');await b.connect();b.render()}catch(e){err(e.message)}};
+  d.querySelector('.del').onclick=()=>{try{b.dev.gatt.disconnect()}catch(e){}bulbs.splice(bulbs.indexOf(b),1);d.remove();sync()};
+  return d;
+}
+function sync(){$('empty').hidden=bulbs.length>0;$('all').hidden=bulbs.length<1}
+
+$('add').onclick=async()=>{
+  err('');
+  if(!navigator.bluetooth){err('Этот браузер не умеет Bluetooth. На iPhone откройте страницу в приложении Bluefy (App Store), на компьютере — в Chrome или Edge.');return}
+  const opt=[store.get('svc',''),...SVC_GUESS].filter(Boolean);
+  try{
+    const dev=await navigator.bluetooth.requestDevice($('showAll').checked?{acceptAllDevices:true,optionalServices:opt}:{filters:[{namePrefix:'CCT'},{namePrefix:'Lexman'},{namePrefix:'LEXMAN'}],optionalServices:opt});
+    if(bulbs.some(x=>x.id===dev.id)){err('Эта лампа уже подключена');return}
+    const b=new Bulb(dev);
+    $('add').textContent='Подключаюсь…';
+    await b.connect();
+    bulbs.push(b);$('list').appendChild(card(b));b.render();sync();
+  }catch(e){if(e.name!=='NotFoundError')err(e.message)}
+  finally{$('add').textContent='+ Подключить лампу'}
+};
+$('allOn').onclick=()=>bulbs.forEach(b=>b.setOn(true));
+$('allOff').onclick=()=>bulbs.forEach(b=>b.setOn(false));
+$('list').style.cssText='display:grid;gap:14px';
+sync();
+}
+</script>
+</body>
+</html>
