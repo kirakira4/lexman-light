@@ -252,17 +252,18 @@ function card(b){
   ren.onclick=()=>{const nb=d.querySelector('b');const i=document.createElement('input');i.value=b.label;i.style.cssText='font:inherit;font-size:17px;width:100%;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)';nb.replaceWith(i);i.focus();
     const done=()=>{names[b.id]=i.value.trim()||b.dev.name;store.set('names',names);const nn=document.createElement('b');nn.textContent=b.label;i.replaceWith(nn)};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}};
   d.querySelector('.rc').onclick=async()=>{try{err('');await b.connect();b.render()}catch(e){err(e.message)}};
-  d.querySelector('.del').onclick=()=>{try{b.dev.gatt.disconnect()}catch(e){}bulbs.splice(bulbs.indexOf(b),1);d.remove();sync()};
+  d.querySelector('.del').onclick=()=>{try{b.dev.gatt.disconnect()}catch(e){}try{b.dev.forget&&b.dev.forget()}catch(e){}saveIds(bulbs.filter(x=>x!==b).map(x=>x.id));bulbs.splice(bulbs.indexOf(b),1);d.remove();sync()};
   return d;
 }
-function sync(){$('empty').hidden=bulbs.length>0;$('all').hidden=bulbs.length<1}
+function saveIds(ids){store.set('ids',ids)}
+function sync(){saveIds(bulbs.map(x=>x.id));$('empty').hidden=bulbs.length>0;$('all').hidden=bulbs.length<1}
 
 const connectBulb=async(all)=>{
   err('');
   if(!navigator.bluetooth){err('Этот браузер не умеет Bluetooth. На iPhone откройте страницу в приложении Bluefy (App Store), на компьютере — в Chrome или Edge.');return}
   const opt=[store.get('svc',''),...SVC_GUESS].filter(Boolean);
   try{
-    const dev=await navigator.bluetooth.requestDevice(all||$('showAll').checked?{acceptAllDevices:true,optionalServices:opt}:{filters:[{namePrefix:'CCT'},{namePrefix:'Lexman'},{namePrefix:'LEXMAN'}],optionalServices:opt});
+    const dev=await navigator.bluetooth.requestDevice(all||$('showAll').checked?{acceptAllDevices:true,optionalServices:opt}:{filters:[{namePrefix:'RGB'},{namePrefix:'CCT'},{namePrefix:'Lexman'},{namePrefix:'LEXMAN'}],optionalServices:opt});
     if(bulbs.some(x=>x.id===dev.id)){err('Эта лампа уже подключена');return}
     const b=new Bulb(dev);
     $('add').textContent='Подключаюсь…';
@@ -277,6 +278,20 @@ $('allOn').onclick=()=>bulbs.forEach(b=>b.setOn(true));
 $('allOff').onclick=()=>bulbs.forEach(b=>b.setOn(false));
 $('list').style.cssText='display:grid;gap:14px';
 sync();
+// автоподключение ранее выбранных ламп
+async function restore(){
+  if(!navigator.bluetooth||!navigator.bluetooth.getDevices)return;
+  let devs=[];try{devs=await navigator.bluetooth.getDevices()}catch(e){log('getDevices: '+e.message);return}
+  const saved=store.get('ids',null);
+  for(const dev of devs){
+    if(saved&&!saved.includes(dev.id))continue;
+    if(bulbs.some(x=>x.id===dev.id))continue;
+    const b=new Bulb(dev);b.lost=true;bulbs.push(b);$('list').appendChild(card(b));b.render();sync();
+    try{await b.connect();b.render()}catch(e){log(b.label+': не подключилась сразу — '+e.message);b.lost=true;b.render()}
+  }
+}
+restore();
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')bulbs.filter(b=>b.lost||!b.dev.gatt.connected).forEach(b=>b.connect().then(()=>b.render()).catch(()=>{}))});
 }
 </script>
 </body>
