@@ -56,6 +56,9 @@ input.br{background:linear-gradient(90deg,#3d342a,var(--amber))}
 input.ct{background:linear-gradient(90deg,var(--warm),#fff4e0,var(--cool))}
 .pc{display:grid;gap:14px}.pc[hidden],.pw[hidden]{display:none}
 input.hu{background:linear-gradient(90deg,red,#ff0,lime,cyan,blue,#f0f,red)}
+input.sp{background:linear-gradient(90deg,#3d342a,#c9a)}
+.cyc{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.cyc .pill[aria-pressed=true]{background:linear-gradient(90deg,#f55,#fd4,#5d6,#4bf,#a6f);color:#1d150c;border-color:transparent}
 input.sa{background:linear-gradient(90deg,#fff,var(--sat,red))}
 .tabs{display:flex;background:#3d342a;border-radius:22px;padding:3px}
 .tabs button{flex:1;height:38px;border-radius:19px;background:none;font-weight:600;color:var(--mute)}
@@ -195,10 +198,14 @@ class Bulb{
       catch(e){try{await this.ch.writeValueWithoutResponse(b)}catch(e2){err('Ошибка отправки: '+e.message)}}
     });
   }
-  setOn(v){this.on=v;this.send('p',cmd.power(v));this.render()}
+  stopCycle(){if(this.cyc){clearInterval(this.cyc);this.cyc=null;this.render()}}
+  startCycle(){this.stopCycle();this.mode='color';this.render();
+    this.cyc=setInterval(()=>{const sp=store.get('speed',30);this.h=(this.h+sp*0.15/6)%360;this.s=Math.max(this.s,80);this._c(this.h,this.s);this.render(true)},150)}
+  _c(h,s){if(!this.on){this.on=true;this.send('p',cmd.power(true))}this.send('c',cmd.color(this.fmt,h,s))}
+  setOn(v){if(!v)this.stopCycle();this.on=v;this.send('p',cmd.power(v));this.render()}
   setBr(v){this.br=v;if(!this.on){this.on=true;this.send('p',cmd.power(true))}this.send('b',cmd.bright(v));this.render(true)}
-  setK(v){this.k=v;this.mode='white';this.send('t',cmd.temp(v));this.render(true)}
-  setColor(h,s){this.h=h;this.s=s;this.mode='color';if(!this.on){this.on=true;this.send('p',cmd.power(true))}this.send('c',cmd.color(this.fmt,h,s));this.render(true)}
+  setK(v){this.stopCycle();this.k=v;this.mode='white';this.send('t',cmd.temp(v));this.render(true)}
+  setColor(h,s){this.stopCycle();this.h=h;this.s=s;this.mode='color';this._c(h,s);this.render(true)}
   setMode(m){this.mode=m;m==='color'?this.setColor(this.h,this.s):this.setK(this.k);this.render()}
   get label(){return names[this.id]||this.dev.name||'Лампа'}
   render(soft){
@@ -212,6 +219,8 @@ class Bulb{
     el.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.m===this.mode));
     el.querySelector('.pw').hidden=isC;el.querySelector('.pc').hidden=!isC;
     el.querySelector('.sa').style.setProperty('--sat',`rgb(${hsv(this.h,100)})`);
+    el.querySelector('.cy').setAttribute('aria-pressed',!!this.cyc);el.querySelector('.cy').textContent=this.cyc?'Остановить':'Переливание';
+    if(this.cyc)el.querySelector('.hu').value=Math.round(this.h);
     if(!soft){el.querySelector('.hu').value=this.h;el.querySelector('.sa').value=this.s}
     el.querySelectorAll('.glow').forEach(g=>{g.style.fill=col;g.style.opacity=this.on?(.25+this.br/100*.75):.08});
     el.querySelector('.lens').style.fill=this.on?col:'#5a4d40';
@@ -233,6 +242,8 @@ function card(b){
     <div class="pc" hidden>
       <div class="row"><label>Цвет</label><input class="hu" type="range" min="0" max="359" step="1" aria-label="Тон"></div>
       <div class="row"><label>Насыщенность</label><input class="sa" type="range" min="0" max="100" step="1" aria-label="Насыщенность"></div>
+      <div class="cyc"><button class="pill cy" aria-pressed="false">Переливание</button></div>
+      <div class="row"><label>Скорость переливания</label><input class="sp" type="range" min="5" max="100" step="1" aria-label="Скорость"></div>
       <div class="sws">${[[0,100],[25,100],[50,100],[120,100],[180,100],[225,100],[280,100],[320,70]].map(([h,s])=>`<button data-c="${h},${s}" aria-label="Цвет" style="background:hsl(${h} ${s}% ${100-s/2}%)"></button>`).join('')}</div>
     </div>
     <div class="presets">
@@ -246,13 +257,15 @@ function card(b){
   d.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>b.setMode(x.dataset.m));
   d.querySelector('.hu').oninput=e=>b.setColor(+e.target.value,b.s);
   d.querySelector('.sa').oninput=e=>b.setColor(b.h,+e.target.value);
+  d.querySelector('.cy').onclick=()=>b.cyc?b.stopCycle():b.startCycle();
+  const sp=d.querySelector('.sp');sp.value=store.get('speed',30);sp.oninput=e=>{store.set('speed',+e.target.value);document.querySelectorAll('.sp').forEach(x=>x.value=e.target.value)};
   d.querySelectorAll('[data-c]').forEach(x=>x.onclick=()=>{const[h,s]=x.dataset.c.split(',').map(Number);b.setColor(h,s);b.render()});
   d.querySelectorAll('[data-p]').forEach(p=>p.onclick=()=>{const[br,k]=p.dataset.p.split(',').map(Number);b.setOn(true);b.setBr(br);b.setK(k);b.render()});
   const ren=d.querySelector('.ren');
   ren.onclick=()=>{const nb=d.querySelector('b');const i=document.createElement('input');i.value=b.label;i.style.cssText='font:inherit;font-size:17px;width:100%;padding:6px 8px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)';nb.replaceWith(i);i.focus();
     const done=()=>{names[b.id]=i.value.trim()||b.dev.name;store.set('names',names);const nn=document.createElement('b');nn.textContent=b.label;i.replaceWith(nn)};i.onblur=done;i.onkeydown=e=>{if(e.key==='Enter')i.blur()}};
   d.querySelector('.rc').onclick=async()=>{try{err('');await b.connect();b.render()}catch(e){err(e.message)}};
-  d.querySelector('.del').onclick=()=>{try{b.dev.gatt.disconnect()}catch(e){}try{b.dev.forget&&b.dev.forget()}catch(e){}saveIds(bulbs.filter(x=>x!==b).map(x=>x.id));bulbs.splice(bulbs.indexOf(b),1);d.remove();sync()};
+  d.querySelector('.del').onclick=()=>{b.stopCycle();try{b.dev.gatt.disconnect()}catch(e){}try{b.dev.forget&&b.dev.forget()}catch(e){}saveIds(bulbs.filter(x=>x!==b).map(x=>x.id));bulbs.splice(bulbs.indexOf(b),1);d.remove();sync()};
   return d;
 }
 function saveIds(ids){store.set('ids',ids)}
